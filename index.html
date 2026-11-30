@@ -308,6 +308,24 @@ details > summary::marker {
 .goal-course-point{position:absolute;width:13px;height:13px;border:2px solid #fff;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 1px #222;opacity:.85;box-sizing:border-box;}
 @media(max-width:700px){.goal-course-display{flex-direction:column;gap:12px}.goal-course-overview,.goal-course-map-panel{width:100%;}.goal-course-map-wrap{max-width:430px;margin:auto;}}
 
+
+/* Team KPI: major categories vertical; metrics arranged horizontally within each category */
+.team-kpi-grid-scroll{max-width:100%;overflow-x:hidden;padding-bottom:3px}
+.team-kpi-grid{display:flex;flex-direction:column;gap:10px;min-width:0;width:100%}
+.team-kpi-card{border:1px solid #d9dee3;border-radius:8px;background:#f8fafc;padding:10px;min-width:0;width:100%;box-sizing:border-box}
+.team-kpi-card h4{font-size:13px;margin:0 0 8px;padding-bottom:6px;border-bottom:1px solid #d9dee3}
+.team-kpi-card .team-kpi-item{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:4px;padding:8px 10px;border:1px solid #e6e9ed;border-radius:6px;background:#fff;font-size:12px;min-width:0;box-sizing:border-box}
+.team-kpi-card .team-kpi-item:last-child{border-bottom:1px solid #e6e9ed;padding-bottom:8px}
+.team-kpi-label{color:#52606d;min-width:0;line-height:1.35}
+.team-kpi-value{font-weight:700;text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:1.15em}
+.team-kpi-card h4+ .team-kpi-item{margin-top:0}
+.team-kpi-card{display:grid;grid-template-columns:1fr;}
+.team-kpi-card h4{grid-column:1/-1}
+.team-kpi-card .team-kpi-item{display:inline-flex}
+.team-kpi-card{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(max-width:700px){.team-kpi-card{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:8px}.team-kpi-card h4{font-size:12px}.team-kpi-card .team-kpi-item{font-size:11px;padding:7px}.team-kpi-value{font-size:1.1em}}
+@media(max-width:360px){.team-kpi-card{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
@@ -686,13 +704,13 @@ details > summary::marker {
 <div class="team-kpi-subsection" style="border:1px solid var(--border-color,#ccc);border-radius:8px;padding:12px;margin:12px 0">
   <h3 style="margin-top:0">自チーム</h3>
   <div class="row" style="align-items:center;margin-bottom:8px;gap:10px"><label for="teamKpiOwnPeriodFilter">表示期間</label><select id="teamKpiOwnPeriodFilter" onchange="renderTeamKPI()" style="width:auto"><option value="all">全体</option><option value="前半">前半</option><option value="後半">後半</option></select></div>
-  <div class="scroll"><table><tbody id="teamKpiOwnStats"></tbody></table></div>
+  <div class="team-kpi-grid-scroll"><div class="team-kpi-grid" id="teamKpiOwnStats"></div></div>
   <h4>ポジション別シュート成功率（自チームのみ）</h4><div class="row"><label>並び順</label><select id="teamKpiPosSort" onchange="renderTeamKPI()"><option value="pos">ポジション順</option><option value="rate">成功率順</option><option value="shots">シュート数順</option></select></div><div class="scroll"><table><thead><tr><th>ポジション</th><th>成功</th><th>シュート</th><th>成功率</th></tr></thead><tbody id="teamKpiPositionStats"></tbody></table></div>
 </div>
 <div class="team-kpi-subsection" style="border:1px solid var(--border-color,#ccc);border-radius:8px;padding:12px;margin:12px 0">
   <h3 style="margin-top:0">相手チーム</h3>
   <div class="row" style="align-items:center;margin-bottom:8px;gap:10px"><label for="teamKpiOpponentPeriodFilter">表示期間</label><select id="teamKpiOpponentPeriodFilter" onchange="renderTeamKPI()" style="width:auto"><option value="all">全体</option><option value="前半">前半</option><option value="後半">後半</option></select></div>
-  <div class="scroll"><table><tbody id="teamKpiOpponentStats"></tbody></table></div>
+  <div class="team-kpi-grid-scroll"><div class="team-kpi-grid" id="teamKpiOpponentStats"></div></div>
 </div>
 </section>
 <section>
@@ -2483,7 +2501,7 @@ function renderTeamKPI(){
   const fd=pct(defIntervals.filter(x=>x.duration<=15).length,opponentPossessions);
   const fmtTime=n=>n===null||!Number.isFinite(n)?"-":`${Math.floor(n/60)}:${String(Math.floor(n%60)).padStart(2,"0")}`;
   const fmtAvg=n=>n===null||!Number.isFinite(n)?"-":`${n.toFixed(1)}秒`;
-  tbody.innerHTML=`<tr><th>シュート総数</th><td>${shotTotal}</td><th>チームシュート成功率</th><td>${teamShotRate}</td></tr><tr><th>ポゼッション数</th><td>${correctPossessions}</td><th>ターンオーバー数</th><td>${correctTurnovers}</td></tr><tr><th>ターンオーバー率</th><td>${turnoverRate}</td><th>TO%（回/50）</th><td>${toPer50}</td></tr><tr><th>GK被シュート数</th><td>${gkFaced}</td><th>GKセーブ数</th><td>${gkSaves}</td></tr><tr><th>GKセーブ率</th><td>${pct(gkSaves,gkFaced)}</td><th>総OF時間（tOt）</th><td>${fmtTime(tOt)}</td></tr><tr><th>総DF時間（tDt）</th><td>${fmtTime(tDt)}</td><th>平均OF時間（aOt）</th><td>${fmtAvg(aOt)}</td></tr><tr><th>平均DF時間（aDt）</th><td>${fmtAvg(aDt)}</td><th>調整OF時間（tmOt）</th><td>${fmtAvg(tmOt)}</td></tr><tr><th>調整DF時間（tmDt）</th><td>${fmtAvg(tmDt)}</td><th>オフェンス速攻率（FA%）</th><td>${fa}</td></tr><tr><th>ディフェンス速攻率（FD%）</th><td>${fd}</td><td colspan="2"></td></tr>`;
+  tbody.innerHTML=`<div class="team-kpi-card"><h4>基本値</h4><div class="team-kpi-item"><span class="team-kpi-label">シュート総数</span><span class="team-kpi-value">${shotTotal}</span></div><div class="team-kpi-item"><span class="team-kpi-label">チームシュート成功率</span><span class="team-kpi-value">${teamShotRate}</span></div><div class="team-kpi-item"><span class="team-kpi-label">ポゼッション数</span><span class="team-kpi-value">${correctPossessions}</span></div><div class="team-kpi-item"><span class="team-kpi-label">ターンオーバー数</span><span class="team-kpi-value">${correctTurnovers}</span></div></div><div class="team-kpi-card"><h4>TO関連数値</h4><div class="team-kpi-item"><span class="team-kpi-label">ターンオーバー率</span><span class="team-kpi-value">${turnoverRate}</span></div><div class="team-kpi-item"><span class="team-kpi-label">TO%（回/50）</span><span class="team-kpi-value">${toPer50}</span></div></div><div class="team-kpi-card"><h4>GK関連数値</h4><div class="team-kpi-item"><span class="team-kpi-label">GK被シュート数</span><span class="team-kpi-value">${gkFaced}</span></div><div class="team-kpi-item"><span class="team-kpi-label">GKセーブ数</span><span class="team-kpi-value">${gkSaves}</span></div><div class="team-kpi-item"><span class="team-kpi-label">GKセーブ率</span><span class="team-kpi-value">${pct(gkSaves,gkFaced)}</span></div></div><div class="team-kpi-card"><h4>OF関連数値</h4><div class="team-kpi-item"><span class="team-kpi-label">総OF時間（tOt）</span><span class="team-kpi-value">${fmtTime(tOt)}</span></div><div class="team-kpi-item"><span class="team-kpi-label">平均OF時間（aOt）</span><span class="team-kpi-value">${fmtAvg(aOt)}</span></div><div class="team-kpi-item"><span class="team-kpi-label">調整OF時間（tmOt）</span><span class="team-kpi-value">${fmtAvg(tmOt)}</span></div><div class="team-kpi-item"><span class="team-kpi-label">オフェンス速攻率（FA%）</span><span class="team-kpi-value">${fa}</span></div></div><div class="team-kpi-card"><h4>DF関連数値</h4><div class="team-kpi-item"><span class="team-kpi-label">総DF時間（tDt）</span><span class="team-kpi-value">${fmtTime(tDt)}</span></div><div class="team-kpi-item"><span class="team-kpi-label">平均DF時間（aDt）</span><span class="team-kpi-value">${fmtAvg(aDt)}</span></div><div class="team-kpi-item"><span class="team-kpi-label">調整DF時間（tmDt）</span><span class="team-kpi-value">${fmtAvg(tmDt)}</span></div><div class="team-kpi-item"><span class="team-kpi-label">ディフェンス速攻率（FD%）</span><span class="team-kpi-value">${fd}</span></div></div>`;
   if(side.key==="home"&&positionBody){
    const players=data.players.filter(p=>p.side==="home"&&p.pos&&!isZeroNumberPlayer(p));
    const posMap=new Map();
