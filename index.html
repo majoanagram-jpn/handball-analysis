@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja">
 <head>
-<title>ハンドボール試合分析ツール v18.10.5</title>
+<title>ハンドボール試合分析ツール v19</title>
 <meta property="og:site_name" content="試合分析ツールforハンドボール">
 <meta property="og:title" content="試合分析ツールforハンドボール">
 <meta property="og:description" content="ハンドボールの記録・分析ツール">
@@ -311,7 +311,7 @@ details > summary::marker {
 </style>
 </head>
 <body>
-<header><h1>ハンドボール試合分析</h1><div class="version">v18.10.5｜PC・スマートフォン自動対応</div><nav style="display:flex;flex-wrap:wrap;gap:8px;margin-top:9px"><a href="analysis-simple.html" style="display:inline-block;padding:7px 10px;border-radius:6px;background:#dbeafe;color:#123b60;text-decoration:none;font-size:13px;font-weight:700;border:1px solid #93c5fd">簡易版に切り替え</a><a href="guide.html" style="display:inline-block;padding:7px 10px;border-radius:6px;background:#fff;color:#17202a;text-decoration:none;font-size:13px;font-weight:600">使い方ガイド</a><a href="history.html" style="display:inline-block;padding:7px 10px;border-radius:6px;background:#fff;color:#17202a;text-decoration:none;font-size:13px;font-weight:600">更新履歴・機能追加一覧</a></nav></header>
+<header><h1>ハンドボール試合分析</h1><div class="version">v19｜PC・スマートフォン自動対応</div><nav style="display:flex;flex-wrap:wrap;gap:8px;margin-top:9px"><a href="analysis-simple.html" style="display:inline-block;padding:7px 10px;border-radius:6px;background:#dbeafe;color:#123b60;text-decoration:none;font-size:13px;font-weight:700;border:1px solid #93c5fd">簡易版に切り替え</a><a href="guide.html" style="display:inline-block;padding:7px 10px;border-radius:6px;background:#fff;color:#17202a;text-decoration:none;font-size:13px;font-weight:600">使い方ガイド</a><a href="history.html" style="display:inline-block;padding:7px 10px;border-radius:6px;background:#fff;color:#17202a;text-decoration:none;font-size:13px;font-weight:600">更新履歴・機能追加一覧</a></nav></header>
 <main>
 
 <section>
@@ -321,6 +321,8 @@ details > summary::marker {
   <div class="field wide"><label>相手チーム</label><input id="opponent" placeholder="例：△△高校"></div>
   <div class="field"><label>日付</label><input id="date" type="date"></div>
   <div class="field wide"><label>会場</label><input id="venue" placeholder="例：○○体育館"></div>
+  <div class="field"><label>試合時間形式</label><select id="matchTimeMode"><option value="halves">前後半</option><option value="single">一本</option></select></div>
+  <div class="field"><label>1試合（前後半なら1ハーフ）の時間（分）</label><input id="matchDurationMinutes" type="number" min="1" max="999" value="30"></div>
   <button onclick="saveMatch()">試合情報を保存</button>
 <button class="good" onclick="saveCurrentMatchToHistory()">
   この試合を保存
@@ -680,11 +682,12 @@ details > summary::marker {
 </section>
 <section>
 <h2>10. チームKPI</h2>
-<p class="note">簡易版入力の「シュート失敗（簡易版）」は、シュート成功と合わせて被シュート数・セーブ数に集計します。詳細版のシュート結果（GKセーブ・枠外・ブロック）はこの簡易版指標に混在させません。各小セクションの表示期間は個別に変更できます。</p>
+<p class="note">簡易版入力の「シュート失敗（簡易版）」は、シュート成功と合わせて被シュート数・セーブ数に集計します。詳細版のシュート結果（GKセーブ・枠外・ブロック）はこの簡易版指標に混在させません。各小セクションの表示期間は個別に変更できます。時間分析は記録時刻（MM:SS）を基に算出します。</p>
 <div class="team-kpi-subsection" style="border:1px solid var(--border-color,#ccc);border-radius:8px;padding:12px;margin:12px 0">
   <h3 style="margin-top:0">自チーム</h3>
   <div class="row" style="align-items:center;margin-bottom:8px;gap:10px"><label for="teamKpiOwnPeriodFilter">表示期間</label><select id="teamKpiOwnPeriodFilter" onchange="renderTeamKPI()" style="width:auto"><option value="all">全体</option><option value="前半">前半</option><option value="後半">後半</option></select></div>
   <div class="scroll"><table><tbody id="teamKpiOwnStats"></tbody></table></div>
+  <h4>ポジション別シュート成功率（自チームのみ）</h4><div class="row"><label>並び順</label><select id="teamKpiPosSort" onchange="renderTeamKPI()"><option value="pos">ポジション順</option><option value="rate">成功率順</option><option value="shots">シュート数順</option></select></div><div class="scroll"><table><thead><tr><th>ポジション</th><th>成功</th><th>シュート</th><th>成功率</th></tr></thead><tbody id="teamKpiPositionStats"></tbody></table></div>
 </div>
 <div class="team-kpi-subsection" style="border:1px solid var(--border-color,#ccc);border-radius:8px;padding:12px;margin:12px 0">
   <h3 style="margin-top:0">相手チーム</h3>
@@ -1202,7 +1205,9 @@ function saveMatch(){
   team:document.getElementById("team").value.trim(),
   opponent:document.getElementById("opponent").value.trim(),
   date:document.getElementById("date").value,
-  venue:document.getElementById("venue").value.trim()
+  venue:document.getElementById("venue").value.trim(),
+  timeMode:document.getElementById("matchTimeMode").value||"halves",
+  durationMinutes:Math.max(1,Number(document.getElementById("matchDurationMinutes").value)||30)
  };
  save();
 }
@@ -1777,7 +1782,7 @@ function clearPending(){
 function eventName(e){return labels[e.type]||e.type}
 function isShotEvent(e){
   if(!e)return false;
-  // v18.10.5: shot analysis uses the same event-level shot definition as Team KPI.
+  // v18.10.1: shot analysis uses the same event-level shot definition as Team KPI.
   // Position data is required only for positional visualizations, not for shot totals.
   return (
     e.type==="shot_goal" ||
@@ -2274,6 +2279,8 @@ function renderMatch(){
  document.getElementById("opponent").value=m.opponent||"";
  document.getElementById("date").value=m.date||"";
  document.getElementById("venue").value=m.venue||"";
+ document.getElementById("matchTimeMode").value=m.timeMode||"halves";
+ document.getElementById("matchDurationMinutes").value=m.durationMinutes||30;
  document.getElementById("matchStatus").textContent=m.team||m.opponent?`${m.team||"自チーム"} vs ${m.opponent||"相手チーム"}　${m.date||""}　${m.venue||""}`:"未登録";
 }
 let eventTimeMode="registered";
@@ -2402,13 +2409,42 @@ function renderGoalkeeperStats(){const tb=document.getElementById("goalkeeperSta
 function isOutOfFrameEvent(e){
  return !!e && e.type==="shot_out";
 }
+function eventClockSeconds(e){
+ const raw=String(e.time||'').trim();const m=raw.match(/^(\d{1,3}):(\d{2})$/);
+ return m?Number(m[1])*60+Number(m[2]):null;
+}
+function isPossessionEndEvent(e){return e&&(['turnover','shot_goal','goal'].includes(e.type));}
+function possessionIntervalsForSide(events,sideKey,period){
+ const endEvents=events.filter(e=>e.period===period&&isPossessionEndEvent(e)&&eventClockSeconds(e)!==null)
+  .map(e=>({e,t:eventClockSeconds(e)})).sort((a,b)=>a.t-b.t);
+ const intervals=[];
+ // Attack starts at opponent's possession-ending event, and ends at the next possession-ending event by this team.
+ for(let i=0;i<endEvents.length;i++){
+  if(endEvents[i].e.side===sideKey)continue;
+  const start=endEvents[i].t;
+  const next=endEvents.slice(i+1).find(x=>x.e.side===sideKey);
+  if(!next)continue;
+  const d=next.t-start;
+  if(d>=0)intervals.push({duration:d,start,end:next.t,period});
+ }
+ return intervals;
+}
+function matchPeriodDurationSeconds(){const m=data.match||{};return Math.max(60,Number(m.durationMinutes)||30)*60;}
+function adjustedAverage(intervals,period){
+ const halfLen=matchPeriodDurationSeconds();
+ const cutoffStart=180,cutoffEnd=Math.max(0,halfLen-180);
+ const usable=intervals.filter(x=>x.duration>5&&x.start>=cutoffStart&&x.end<=cutoffEnd);
+ return usable.length?usable.reduce((a,x)=>a+x.duration,0)/usable.length:null;
+}
 function renderTeamKPI(){
  const sides=[
   {key:"home",periodId:"teamKpiOwnPeriodFilter",bodyId:"teamKpiOwnStats"},
   {key:"away",periodId:"teamKpiOpponentPeriodFilter",bodyId:"teamKpiOpponentStats"}
  ];
- const shotTypes=["shot_goal","shot_save","shot_out","shot_block","goal"];
+ const shotTypes=["shot_goal","shot_save","shot_out","shot_block","shot_miss","goal"];
  const pct=(n,d)=>d?(n/d*100).toFixed(1)+"%":"-";
+ const positionBody=document.getElementById("teamKpiPositionStats");
+ if(positionBody)positionBody.innerHTML="";
  sides.forEach(side=>{
   const periodFilter=document.getElementById(side.periodId);
   const tbody=document.getElementById(side.bodyId);
@@ -2417,34 +2453,54 @@ function renderTeamKPI(){
   const events=data.events.filter(e=>(period==="all"||e.period===period));
   const teamEvents=events.filter(e=>e.side===side.key);
   const goals=teamEvents.filter(e=>e.type==="shot_goal"||e.type==="goal").length;
-  // v18.10.4: 簡易版／詳細版の切り替えを廃止し、成功と失敗4種を常に統合して集計。
-  // 失敗イベント：GKセーブ／枠外／ブロック／簡易版シュート失敗。
   const shotFailures=teamEvents.filter(e=>["shot_save","shot_out","shot_block","shot_miss"].includes(e.type)).length;
   const shotTotal=goals+shotFailures;
   const teamShotRate=pct(goals,shotTotal);
-  // v18.10.4: ポゼッション数の式は変更しない（シュート成功＋TO全件）。TO+はシュート失敗4種に続くTOを除外して算出。
-  // TO数はシュートで終了しなかったポゼッションのみ。シュート失敗後のTO「-」はTO数に加算しない。
-  // v18.10.5: ポゼッション数＝シュート成功＋TO全件（識別子＋／－を問わない）。TO KPIはTO+のみ。
-  const allTurnovers=teamEvents.filter(e=>e.type==="turnover").length;
   const correctTurnovers=teamEvents.filter(isClassifiedTurnover).length;
+  const allTurnovers=teamEvents.filter(e=>e.type==="turnover").length;
   const correctPossessions=goals+allTurnovers;
   const turnoverRate=pct(correctTurnovers,correctPossessions);
   const toPer50=correctPossessions?(correctTurnovers/correctPossessions*50).toFixed(1):"-";
-  // GK KPI: assign the shot to the goalkeeper’s team (goalkeeperId), not the shooting team's side.
-  // shot_out and shot_block are not goalkeeper-faced shots/saves. Simplified shot_miss is an unknown failure
-  // subtype: count as faced for denominator compatibility, but do not assume it was a save.
   const gkEvents=events.filter(e=>{
-   if(!e.goalkeeperId) return false;
-   const gk=data.players.find(p=>p.id===e.goalkeeperId);
-   if(!gk||gk.side!==side.key) return false;
+   if(!e.goalkeeperId)return false;const gk=data.players.find(p=>p.id===e.goalkeeperId);
+   if(!gk||gk.side!==side.key)return false;
    return e.type==="shot_goal"||e.type==="goal"||e.type==="shot_save"||e.type==="shot_miss";
   });
-  const gkFaced=gkEvents.length;
-  const gkSaves=gkEvents.filter(e=>e.type==="shot_save").length;
-  tbody.innerHTML=`<tr><th>シュート総数</th><th>チームシュート成功率</th><th>ポゼッション数</th><th>ターンオーバー数</th></tr><tr><td>${shotTotal}</td><td>${teamShotRate}</td><td>${correctPossessions}</td><td>${correctTurnovers}</td></tr><tr><th>ターンオーバー率</th><th>TO%（回/50）</th><th>GK被シュート数</th><th>GKセーブ数</th></tr><tr><td>${turnoverRate}</td><td>${toPer50}</td><td>${gkFaced}</td><td>${gkSaves}</td></tr><tr><th>GKセーブ率</th><td>${pct(gkSaves,gkFaced)}</td><td colspan="2"></td></tr>`;
+  const gkFaced=gkEvents.length,gkSaves=gkEvents.filter(e=>e.type==="shot_save").length;
+  // possession timing is segmented by period; intervals are only paired within the same period.
+  const periods=period==="all"?["前半","後半","一本"]:[period];
+  let offIntervals=[],defIntervals=[];
+  periods.forEach(pr=>{
+   offIntervals=offIntervals.concat(possessionIntervalsForSide(data.events,side.key,pr));
+   defIntervals=defIntervals.concat(possessionIntervalsForSide(data.events,side.key=== "home"?"away":"home",pr));
+  });
+  const tOt=offIntervals.reduce((sum,x)=>sum+x.duration,0),tDt=defIntervals.reduce((sum,x)=>sum+x.duration,0);
+  const aOt=correctPossessions?tOt/correctPossessions:null;
+  const opponentPossessions=periods.reduce((sum,pr)=>sum+events.filter(e=>e.period===pr&&e.side!==(side.key)&&((e.type==="shot_goal"||e.type==="goal")||e.type==="turnover")).length,0);
+  const aDt=opponentPossessions?tDt/opponentPossessions:null;
+  const tmOt=adjustedAverage(offIntervals,period),tmDt=adjustedAverage(defIntervals,period);
+  const fa=pct(offIntervals.filter(x=>x.duration<=15).length,correctPossessions);
+  const fd=pct(defIntervals.filter(x=>x.duration<=15).length,opponentPossessions);
+  const fmtTime=n=>n===null||!Number.isFinite(n)?"-":`${Math.floor(n/60)}:${String(Math.floor(n%60)).padStart(2,"0")}`;
+  const fmtAvg=n=>n===null||!Number.isFinite(n)?"-":`${n.toFixed(1)}秒`;
+  tbody.innerHTML=`<tr><th>シュート総数</th><th>チームシュート成功率</th><th>ポゼッション数</th><th>ターンオーバー数</th></tr><tr><td>${shotTotal}</td><td>${teamShotRate}</td><td>${correctPossessions}</td><td>${correctTurnovers}</td></tr><tr><th>ターンオーバー率</th><th>TO%（回/50）</th><th>GK被シュート数</th><th>GKセーブ数</th></tr><tr><td>${turnoverRate}</td><td>${toPer50}</td><td>${gkFaced}</td><td>${gkSaves}</td></tr><tr><th>GKセーブ率</th><td>${pct(gkSaves,gkFaced)}</td><th>総OF時間（tOt）</th><th>総DF時間（tDt）</th></tr><tr><td>${fmtTime(tOt)}</td><td>${fmtTime(tDt)}</td><th>平均OF時間（aOt）</th><th>平均DF時間（aDt）</th></tr><tr><td>${fmtAvg(aOt)}</td><td>${fmtAvg(aDt)}</td><th>調整OF時間（tmOt）</th><th>調整DF時間（tmDt）</th></tr><tr><td>${fmtAvg(tmOt)}</td><td>${fmtAvg(tmDt)}</td><th>オフェンス速攻率（FA%）</th><th>ディフェンス速攻率（FD%）</th></tr><tr><td>${fa}</td><td>${fd}</td><td colspan="2"></td></tr>`;
+  if(side.key==="home"&&positionBody){
+   const players=data.players.filter(p=>p.side==="home"&&p.pos&&!isZeroNumberPlayer(p));
+   const posMap=new Map();
+   players.forEach(p=>{
+    const pos=String(p.pos||"未設定").trim()||"未設定";if(!posMap.has(pos))posMap.set(pos,{pos,goals:0,shots:0});
+    const playerEvents=events.filter(e=>e.side==="home"&&e.playerId===p.id);
+    const g=playerEvents.filter(e=>e.type==="shot_goal"||e.type==="goal").length;
+    const fail=playerEvents.filter(e=>["shot_save","shot_out","shot_block","shot_miss"].includes(e.type)).length;
+    posMap.get(pos).goals+=g;posMap.get(pos).shots+=g+fail;
+   });
+   const posOrder=["GK","LW","LB","CB","RB","RW","PV"];
+   const rows=[...posMap.values()];const sortKey=document.getElementById("teamKpiPosSort")?.value||"pos";
+   rows.sort((a,b)=>sortKey==="rate"?(b.shots?b.goals/b.shots:0)-(a.shots?a.goals/a.shots:0):sortKey==="shots"?b.shots-a.shots:posOrder.indexOf(a.pos)-posOrder.indexOf(b.pos));
+   rows.forEach(r=>{const tr=document.createElement("tr");tr.innerHTML=`<td>${esc(r.pos)}</td><td>${r.goals}</td><td>${r.shots}</td><td>${pct(r.goals,r.shots)}</td>`;positionBody.appendChild(tr);});
+  }
  });
 }
-
 
 function renderPlayers(){
   const home=document.getElementById("homePlayers");
